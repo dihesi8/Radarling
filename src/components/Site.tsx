@@ -97,6 +97,7 @@ export const Data = () => (
     <Reveal><ul className="facts">
       <li><b>Your key stays on the server.</b> The browser only talks to this app's own API, which adds a short cache so animations never burn through rate limits.</li>
       <li><b>Proof of live calls.</b> The call log under the scout lists each request with its status and latency, and every agent shows the calls it used.</li>
+      <li><b>Bring your own key.</b> Anyone can paste a CoinMarketCap key in the scout, test which features it unlocks, and switch the app to live data with it. Keys are used per request and never stored or logged on the server.</li>
       <li><b>Never a broken screen.</b> If live data is unavailable the app switches to recorded demo data and says so with a badge.</li>
     </ul></Reveal>
   </Section>

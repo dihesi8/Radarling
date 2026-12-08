@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { limited } from "@/lib/limit";
+import { keyOf } from "@/lib/key";
 import { z } from "zod";
 import { runAgent } from "@/lib/agent";
 import { parseChain } from "@/lib/data";
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const b = p.data;
-  const demo = b.demo || process.env.DEMO_MODE === "true" || !hasKey();
-  return NextResponse.json(await runAgent({ id: b.agent, chain: parseChain(b.chain), address: b.address, symbol: b.symbol, liq: b.liq, demo }));
+  const key = keyOf(req);
+  const demo = b.demo || (!key && (process.env.DEMO_MODE === "true" || !hasKey()));
+  return NextResponse.json(await runAgent({ id: b.agent, chain: parseChain(b.chain), address: b.address, symbol: b.symbol, liq: b.liq, demo, key }));
 }

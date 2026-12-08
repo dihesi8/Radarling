@@ -11,6 +11,8 @@ import Duel from "@/components/Duel";
 import Hunter from "@/components/Hunter";
 import HigherLower from "@/components/HigherLower";
 import Binder from "@/components/Binder";
+import KeyBox from "@/components/KeyBox";
+import { useKey } from "@/lib/keystore";
 import { getJson } from "@/lib/api";
 import { levelOf, useGame } from "@/lib/game";
 import { powerOf, statsOf } from "@/lib/power";
@@ -27,12 +29,13 @@ export default function Scout() {
   const [mode, setMode] = useState<Mode>("radar");
   const [duelPreset, setDuelPreset] = useState<Blip | null>(null);
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => { setMounted(true); useKey.getState().hydrate(); }, []);
+  const keyId = useKey((s) => s.masked);
 
   const dq = forceDemo ? "&demo=1" : "";
   const status = useQuery({ queryKey: ["status"], queryFn: () => getJson<Status>("/api/status") });
-  const blips = useQuery({ queryKey: ["blips", chain, forceDemo], queryFn: () => getJson<Wrapped<Blip[]>>(`/api/blips?chain=${chain}${dq}`), refetchInterval: 30000, placeholderData: keepPreviousData });
-  const macro = useQuery({ queryKey: ["macro", forceDemo], queryFn: () => getJson<Wrapped<Macro>>(`/api/macro?x=1${dq}`), refetchInterval: 300000 });
+  const blips = useQuery({ queryKey: ["blips", chain, forceDemo, keyId], queryFn: () => getJson<Wrapped<Blip[]>>(`/api/blips?chain=${chain}${dq}`), refetchInterval: 30000, placeholderData: keepPreviousData });
+  const macro = useQuery({ queryKey: ["macro", forceDemo, keyId], queryFn: () => getJson<Wrapped<Macro>>(`/api/macro?x=1${dq}`), refetchInterval: 300000 });
   const list = useMemo(() => blips.data?.data ?? [], [blips.data]);
   const ranked = useMemo(() => [...list].sort((a, b) => powerOf(statsOf(b)) - powerOf(statsOf(a))), [list]);
   const radarList = useMemo(() => ranked.slice(0, 30), [ranked]);
@@ -64,6 +67,8 @@ export default function Scout() {
         )}
       </div>
 
+      <KeyBox />
+
       <nav className="tabs" aria-label="Game modes">
         {MODES.map(([id, label]) => <button key={id} className="chip" aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>)}
       </nav>
@@ -73,10 +78,11 @@ export default function Scout() {
         <section className="stage" aria-label="Radar">
           <Radar blips={radarList} selectedId={sel?.id ?? null} onSelect={setSel} />
           <div className="status-row">
-            <span className={`pill ${live ? "live" : "demo"}`}>{blips.isLoading ? "Scanning…" : live ? "Live data" : status.data && !status.data.hasKey ? "Demo data (no CMC key set)" : "Demo data"}</span>
+            <span className={`pill ${live ? "live" : "demo"}`}>{blips.isLoading ? "Scanning…" : `Tokens: ${live ? "live" : "demo"}`}</span>
+            <span className={`pill ${macro.data?.source === "live" ? "live" : "demo"}`}>Mood: {macro.data?.source === "live" ? "live" : "demo"}</span>
             <button className="chip small" aria-pressed={forceDemo} onClick={() => setForceDemo((v) => !v)}>Use demo data</button>
           </div>
-          {blips.data?.note && !live && <p className="note">Live data unavailable: {blips.data.note}</p>}
+          {!live && !blips.isLoading && !forceDemo && <p className="note">{/plan|subscription/i.test(blips.data?.note ?? "") ? "Live tokens need a CMC plan with DEX access, so the radar is showing demo tokens. Open the key box above to test a key." : status.data && !status.data.hasKey && !keyId ? "No CMC key is set on this site, so you are seeing demo data. Paste your own key above to go live." : blips.data?.note ? "Live token data is unavailable right now, so the radar is showing demo tokens." : ""}</p>}
           <div className="tokens" role="list" aria-label="Tokens on the radar">
             {chips.map((b) => <button key={b.id} role="listitem" className="chip small" aria-pressed={sel?.id === b.id} onClick={() => setSel(b)}>{b.symbol}</button>)}
           </div>

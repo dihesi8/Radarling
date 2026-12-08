@@ -47,20 +47,20 @@ const RUG_LINE: Record<Rank, string> = {
   S: "Deadly gate. Strong signs of a rug or honeypot.",
 };
 
-export async function runAgent(a: { id: AgentId; chain: Chain; address: string; symbol: string; liq: number; demo: boolean }): Promise<AgentResult> {
+export async function runAgent(a: { id: AgentId; chain: Chain; address: string; symbol: string; liq: number; demo: boolean; key?: string }): Promise<AgentResult> {
   const calls: CallLog[] = [];
   let ctx: Record<string, unknown> = {};
   let fb: { verdict: string; mood: AgentResult["mood"]; bullets: string[] };
   let source: AgentResult["source"] = "demo";
 
   if (a.id === "rug") {
-    const t = await getThreat(a.chain, a.address, a.symbol, a.liq, a.demo);
+    const t = await getThreat(a.chain, a.address, a.symbol, a.liq, a.demo, a.key);
     calls.push(...t.calls); source = t.source;
     const d = assess(t.data);
     ctx = { token: a.symbol, chain: a.chain, dangerScore: d.score, gateRank: d.rank, reasons: d.reasons, flags: t.data.flags.map((f) => f.label), top10: t.data.top10, liquidityUsd: Math.round(t.data.liquidityUsd), scanned: t.data.scanned };
     fb = { verdict: RUG_LINE[d.rank], mood: rankIdx(d.rank) <= 1 ? "safe" : rankIdx(d.rank) <= 3 ? "careful" : "danger", bullets: d.reasons.slice(0, 3) };
   } else if (a.id === "whale") {
-    const [s, t] = await Promise.all([getSwaps(a.chain, a.address, a.demo), getThreat(a.chain, a.address, a.symbol, a.liq, a.demo)]);
+    const [s, t] = await Promise.all([getSwaps(a.chain, a.address, a.demo, a.key), getThreat(a.chain, a.address, a.symbol, a.liq, a.demo, a.key)]);
     calls.push(...s.calls, ...t.calls); source = s.source;
     const buys = s.data.filter((x) => x.side === "buy").reduce((n, x) => n + x.usd, 0);
     const sells = s.data.filter((x) => x.side === "sell").reduce((n, x) => n + x.usd, 0);
@@ -72,7 +72,7 @@ export async function runAgent(a: { id: AgentId; chain: Chain; address: string; 
       : { verdict: net >= 0 ? "Buyers are ahead of sellers right now." : "Sellers are ahead of buyers right now.", mood: net >= 0 ? "safe" : "careful",
           bullets: [`Buys $${Math.round(buys).toLocaleString()} vs sells $${Math.round(sells).toLocaleString()}`, big ? `Biggest swap: ${big.side} $${Math.round(big.usd).toLocaleString()}` : "", t.data.sniperPct !== null ? `Snipers hold ${pct(t.data.sniperPct)}` : ""].filter(Boolean) };
   } else {
-    const m = await getMacro(a.demo);
+    const m = await getMacro(a.demo, a.key);
     calls.push(...m.calls); source = m.source;
     const v = m.data.fearGreed;
     ctx = { chain: a.chain, fearGreed: v, label: m.data.label, altcoinSeason: m.data.altSeason };

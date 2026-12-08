@@ -6,6 +6,7 @@ import TokenCard from "./TokenCard";
 import { getJson } from "@/lib/api";
 import { assess, pct } from "@/lib/danger";
 import { useGame } from "@/lib/game";
+import { useKey } from "@/lib/keystore";
 import { threatQ } from "@/lib/queries";
 import type { Blip, Swap, Wrapped } from "@/lib/types";
 
@@ -23,8 +24,9 @@ const WHALE_USD = 5000;
 
 export default function ThreatCard({ blip, demo, onDuel }: { blip: Blip; demo: boolean; onDuel: (b: Blip) => void }) {
   const q = `chain=${blip.chain}&address=${encodeURIComponent(blip.address)}&sym=${encodeURIComponent(blip.symbol)}&liq=${Math.round(blip.liquidityUsd)}${demo ? "&demo=1" : ""}`;
+  const keyId = useKey((s) => s.masked);
   const threat = useQuery(threatQ(blip, demo));
-  const swaps = useQuery({ queryKey: ["swaps", blip.id, demo], queryFn: () => getJson<Wrapped<Swap[]>>(`/api/swaps?${q}`), refetchInterval: 15000 });
+  const swaps = useQuery({ queryKey: ["swaps", blip.id, demo, keyId], queryFn: () => getJson<Wrapped<Swap[]>>(`/api/swaps?${q}`), refetchInterval: 15000 });
   const t = threat.data?.data;
   const d = useMemo(() => (t ? assess(t) : null), [t]);
   const list = useMemo(() => swaps.data?.data ?? [], [swaps.data]);

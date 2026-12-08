@@ -8,7 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "probe": "node scripts/probe.mjs",
-    "record": "node scripts/record.mjs"
+    "record": "node scripts/record.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "mock": "node scripts/mock-cmc.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.0",

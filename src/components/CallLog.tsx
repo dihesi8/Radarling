@@ -1,10 +1,12 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { getJson } from "@/lib/api";
+import { useKey } from "@/lib/keystore";
 import type { CallLog as Call } from "@/lib/types";
 
 export default function CallLog() {
-  const q = useQuery({ queryKey: ["calls"], queryFn: () => getJson<Call[]>("/api/calls"), refetchInterval: 8000 });
+  const keyId = useKey((s) => s.masked);
+  const q = useQuery({ queryKey: ["calls", keyId], queryFn: () => getJson<Call[]>("/api/calls"), refetchInterval: 8000 });
   const rows = q.data ?? [];
   return (
     <details className="log">
